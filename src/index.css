@@ -1,0 +1,1068 @@
+@import "tailwindcss";
+
+@theme {
+  --color-primary: #3B4D14;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #ECF2DC;
+  --color-on-primary-container: #3B4D14;
+
+  --color-warm-ivory: #FBFAF1;
+  --color-pure-white: #FFFFFF;
+  --color-hairline-border: #EAE8DE;
+  --color-lavender-mist: #EEF2E2;
+
+  --color-terracotta-rose: #D9786C;
+  --color-terracotta-tint: #FDF1EF;
+  --color-terracotta-deep: #B34B3F;
+
+  --color-calm-sage: #6A7E40;
+  --color-sage-tint: #F1F5E8;
+  --color-sage-deep: #3B4D14;
+
+  --color-ink: #1B1C17;
+  --color-slate-plum: #596246;
+  --color-muted-plum: #76786B;
+
+  --color-safe-amber: #E9C46A;
+  --color-safe-tint: #FCF6E6;
+
+  --color-success: #3B4D14;
+  --color-warning: #98682C;
+  --color-error: #BA1A1A;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+
+  --radius-input: 12px;
+  --radius-button: 14px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+}
+
+@layer base {
+  html,
+  body {
+    background: linear-gradient(180deg, #F1F5E5 0%, #FBFAF1 42%, #EFF3E3 100%);
+    background-attachment: fixed;
+    color: #1B1C17;
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
+}
+
+.font-display {
+  font-family: "Fraunces", Georgia, serif;
+  text-wrap: balance;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.shadow-float-nav {
+  box-shadow: 0 8px 28px rgba(59, 77, 20, 0.12), 0 1px 4px rgba(27, 28, 23, 0.04);
+}
+
+.shadow-float-sheet {
+  box-shadow: 0 8px 28px rgba(59, 77, 20, 0.12);
+}
+
+@keyframes kidzitSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kidzitFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes kidzitPulseRing {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.animate-sheet-in {
+  animation: kidzitSheetIn 280ms cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+
+.animate-fade-in {
+  animation: kidzitFadeIn 180ms ease-out forwards;
+}
+
+.animate-pulse-ring {
+  animation: kidzitPulseRing 1.8s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+}
+
+/* 2. Number Pop-in */
+@keyframes kidzitNumberPop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.84);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.animate-number-pop {
+  display: inline-block;
+  animation: kidzitNumberPop 360ms cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+
+/* 3. Text Swap */
+@keyframes kidzitTextSwap {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.animate-text-swap {
+  display: inline-block;
+  animation: kidzitTextSwap 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* 4. Confetti Burst */
+@keyframes kidzitConfettiFly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.6);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) rotate(var(--rot)) scale(1);
+  }
+}
+.animate-confetti-piece {
+  animation: kidzitConfettiFly 900ms cubic-bezier(0.16, 0.84, 0.44, 1) forwards;
+}
+
+/* 6. Icon Swap */
+@keyframes kidzitIconSwap {
+  0% {
+    opacity: 0;
+    transform: scale(0.45) rotate(-45deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+.animate-icon-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: kidzitIconSwap 240ms cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+
+/* 7. Success Check SVG Draw */
+@keyframes kidzitCircleDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes kidzitCheckDraw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes kidzitSuccessHalo {
+  0% {
+    transform: scale(0.75);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.animate-success-halo {
+  animation: kidzitSuccessHalo 520ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.animate-circle-draw {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: kidzitCircleDraw 550ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.animate-check-draw {
+  stroke-dasharray: 64;
+  stroke-dashoffset: 64;
+  animation: kidzitCheckDraw 380ms 240ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* 8. Avatar Hover */
+.avatar-hover {
+  transition: transform 240ms cubic-bezier(0.2, 1.2, 0.4, 1),
+    box-shadow 240ms ease,
+    border-color 240ms ease;
+}
+.avatar-hover:hover {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 8px 20px rgba(59, 77, 20, 0.18);
+  border-color: #6A7E40;
+}
+.avatar-hover:active {
+  transform: scale(0.97);
+}
+
+/* 10. Error Shake */
+@keyframes kidzitErrorShake {
+  0%, 100% { transform: translateX(0); }
+  16% { transform: translateX(-7px); }
+  32% { transform: translateX(6px); }
+  48% { transform: translateX(-5px); }
+  64% { transform: translateX(4px); }
+  80% { transform: translateX(-2px); }
+}
+.animate-error-shake {
+  animation: kidzitErrorShake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+
+/* 11. Clear Dissolve */
+@keyframes kidzitDissolveIn {
+  0% {
+    opacity: 0;
+    filter: blur(5px);
+    transform: scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: scale(1);
+  }
+}
+.animate-clear-dissolve {
+  animation: kidzitDissolveIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* 12. Skeleton Loader */
+@keyframes kidzitSkeletonShimmer {
+  0% {
+    background-position: -220% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #F1F5E8 25%, #FAFBF3 50%, #F1F5E8 75%);
+  background-size: 220% 100%;
+  animation: kidzitSkeletonShimmer 1.35s ease-in-out infinite;
+}
+
+/* 13. Text Reveal */
+@keyframes kidzitTextReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(105%);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0%);
+  }
+}
+.animate-text-reveal {
+  display: inline-block;
+  animation: kidzitTextReveal 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* 14. Shimmer Text */
+@keyframes kidzitShimmerText {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+.shimmer-text {
+  background: linear-gradient(90deg, #3B4D14 0%, #6A7E40 35%, #9BB05C 50%, #6A7E40 65%, #3B4D14 100%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: kidzitShimmerText 4.2s linear infinite;
+}
+
+/* 15. Soft Glow */
+@keyframes kidzitSoftGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(106, 126, 64, 0.22), 0 10px 26px rgba(59, 77, 20, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(106, 126, 64, 0), 0 14px 32px rgba(59, 77, 20, 0.24);
+  }
+}
+.soft-glow {
+  animation: kidzitSoftGlow 2.6s ease-in-out infinite;
+}
+.soft-glow-subtle {
+  box-shadow: 0 0 0 1px rgba(106, 126, 64, 0.25), 0 10px 30px rgba(106, 126, 64, 0.16);
+}
+
+/* 17. Sliding Toast Alert */
+@keyframes kidzitToastSlide {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 18px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+@keyframes kidzitToastProgress {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.animate-toast-slide {
+  animation: kidzitToastSlide 320ms cubic-bezier(0.2, 1.2, 0.4, 1) both;
+}
+.animate-toast-progress {
+  transform-origin: left center;
+  animation: kidzitToastProgress 2.6s linear forwards;
+}
+
+/* 18. Like Pop */
+@keyframes kidzitLikePop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.38) rotate(-8deg); }
+  65% { transform: scale(0.9) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+@keyframes kidzitLikeRing {
+  0% { transform: scale(0.4); opacity: 0.7; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+.animate-like-pop {
+  animation: kidzitLikePop 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.animate-like-ring {
+  animation: kidzitLikeRing 420ms ease-out forwards;
+}
+
+/* 19. Checkbox Tick */
+@keyframes kidzitCheckboxBounce {
+  0% { transform: scale(1); }
+  40% { transform: scale(0.84); }
+  72% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+.animate-checkbox-bounce {
+  animation: kidzitCheckboxBounce 280ms cubic-bezier(0.2, 1.35, 0.4, 1) both;
+}
+.animate-tick-path {
+  stroke-dasharray: 24;
+  stroke-dashoffset: 24;
+  animation: kidzitCheckDraw 240ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* 20. Arrow Nudge */
+.arrow-nudge-group .arrow-nudge {
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.arrow-nudge-group:hover .arrow-nudge,
+.arrow-nudge-group:active .arrow-nudge {
+  transform: translateX(3px);
+}
+.arrow-nudge-group:hover .arrow-nudge-diag,
+.arrow-nudge-group:active .arrow-nudge-diag {
+  transform: translate(2px, -2px);
+}
+.arrow-nudge-diag {
+  transition: transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* 21. Search Expand */
+.search-expand-shell {
+  transition: width 320ms cubic-bezier(0.22, 1.12, 0.36, 1),
+    box-shadow 220ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease;
+}
+
+/* 22. Skeleton Handoff */
+@keyframes kidzitHandoffIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+.animate-handoff-in {
+  animation: kidzitHandoffIn 340ms cubic-bezier(0.2, 0.85, 0.2, 1) both;
+}
+
+/* 24. Toggle Squash */
+@keyframes kidzitToggleSquashOn {
+  0% { transform: translateX(0) scaleX(1) scaleY(1); }
+  38% { transform: translateX(8px) scaleX(1.38) scaleY(0.84); }
+  74% { transform: translateX(21px) scaleX(0.9) scaleY(1.06); }
+  100% { transform: translateX(20px) scaleX(1) scaleY(1); }
+}
+@keyframes kidzitToggleSquashOff {
+  0% { transform: translateX(20px) scaleX(1) scaleY(1); }
+  38% { transform: translateX(10px) scaleX(1.38) scaleY(0.84); }
+  74% { transform: translateX(-1px) scaleX(0.9) scaleY(1.06); }
+  100% { transform: translateX(0) scaleX(1) scaleY(1); }
+}
+.animate-toggle-squash-on {
+  transform-origin: center left;
+  animation: kidzitToggleSquashOn 320ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+.animate-toggle-squash-off {
+  transform-origin: center right;
+  animation: kidzitToggleSquashOff 320ms cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
+}
+
+/* 25. Origin Aware Menu */
+@keyframes kidzitOriginMenuIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.76) translateY(-4px);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0);
+  }
+}
+.animate-origin-menu {
+  animation: kidzitOriginMenuIn 220ms cubic-bezier(0.2, 1.25, 0.4, 1) both;
+}
+
+/* 26. Button to Progress */
+@keyframes kidzitBtnProgressFill {
+  0% { transform: scaleX(0.06); }
+  45% { transform: scaleX(0.58); }
+  85% { transform: scaleX(0.9); }
+  100% { transform: scaleX(1); }
+}
+.animate-btn-progress-fill {
+  transform-origin: left center;
+  animation: kidzitBtnProgressFill var(--btn-duration, 900ms) cubic-bezier(0.22, 0.75, 0.3, 1) forwards;
+}
+
+@keyframes kidzitBtnSpin {
+  to { transform: rotate(360deg); }
+}
+.animate-btn-spin {
+  animation: kidzitBtnSpin 700ms linear infinite;
+}
+
+/* 28. Liquid Fill */
+@keyframes kidzitWaveScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes kidzitWaveScrollSlow {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+.animate-liquid-wave-fast {
+  animation: kidzitWaveScroll 3.8s linear infinite;
+}
+.animate-liquid-wave-slow {
+  animation: kidzitWaveScrollSlow 5.6s linear infinite;
+}
+
+/* 29. Refined Interactive Pour & Drink Stage */
+@keyframes kidzitPourGlassArc {
+  0% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+  8% { transform: translate(2px, 5px) rotate(3deg) scale(0.97, 1.02); }
+  20% { transform: translate(-20px, -54px) rotate(-18deg) scale(1.04); }
+  34% { transform: translate(-64px, -118px) rotate(-58deg) scale(1.06); }
+  66% { transform: translate(-64px, -116px) rotate(-60deg) scale(1.06); }
+  76% { transform: translate(-50px, -92px) rotate(-32deg) scale(1.03); }
+  88% { transform: translate(-10px, -20px) rotate(-4deg) scale(1.01); }
+  94% { transform: translate(0px, 3px) rotate(1.5deg) scale(1.01, 0.98); }
+  100% { transform: translate(0px, 0px) rotate(0deg) scale(1); }
+}
+
+@keyframes kidzitGlassWaterGravity {
+  0% { transform: translateY(0px) rotate(0deg); }
+  8% { transform: translateY(-2px) rotate(-2deg); }
+  20% { transform: translateY(6px) rotate(16deg); }
+  34% { transform: translateY(14px) rotate(48deg); }
+  50% { transform: translateY(34px) rotate(52deg); }
+  66% { transform: translateY(50px) rotate(50deg); }
+  76% { transform: translateY(54px) rotate(24deg); }
+  84% { transform: translateY(58px) rotate(0deg); }
+  93% { transform: translateY(16px) rotate(-3deg); }
+  97% { transform: translateY(-2px) rotate(1.5deg); }
+  100% { transform: translateY(0px) rotate(0deg); }
+}
+
+@keyframes kidzitGlassMeniscusSlosh {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  55% { transform: translateX(6px); }
+  80% { transform: translateX(-3px); }
+}
+
+@keyframes kidzitPourStreamReveal {
+  0%, 27% {
+    opacity: 0;
+    clip-path: inset(0 0 100% 0);
+  }
+  33% {
+    opacity: 0.96;
+    clip-path: inset(0 0 0% 0);
+  }
+  63% {
+    opacity: 0.96;
+    clip-path: inset(0 0 0% 0);
+  }
+  71% {
+    opacity: 0.85;
+    clip-path: inset(100% 0 0 0);
+  }
+  75%, 100% {
+    opacity: 0;
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+@keyframes kidzitPourStreamFlow {
+  0%, 100% { stroke-dashoffset: 0; }
+  50% { stroke-dashoffset: -28; }
+}
+
+@keyframes kidzitTailDrip {
+  0%, 66% { opacity: 0; transform: translate(0, 0) scale(0.5); }
+  70% { opacity: 0.95; transform: translate(-2px, 4px) scale(1); }
+  86% { opacity: 0.85; transform: translate(-6px, var(--drip-y, 58px)) scale(0.85); }
+  92%, 100% { opacity: 0; transform: translate(-6px, calc(var(--drip-y, 58px) + 12px)) scale(0.4); }
+}
+
+@keyframes kidzitSurfaceRipple {
+  0%, 30% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.3) scaleY(0.3); }
+  36% { opacity: 0.85; transform: translate(-50%, -50%) scaleX(0.75) scaleY(0.65); }
+  72% { opacity: 0; transform: translate(-50%, -50%) scaleX(2.4) scaleY(1.65); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scaleX(2.6) scaleY(1.7); }
+}
+
+@keyframes kidzitSplashDropUp {
+  0%, 31% { opacity: 0; transform: translate(0, 0) scale(0.35); }
+  43% { opacity: 0.96; transform: translate(var(--sx, -9px), var(--sy, -14px)) scale(1.05); }
+  66% { opacity: 0.78; transform: translate(var(--sx2, -16px), 4px) scale(0.75); }
+  80%, 100% { opacity: 0; transform: translate(var(--sx2, -18px), 14px) scale(0.3); }
+}
+
+@keyframes kidzitVesselBubble {
+  0% { opacity: 0; transform: translateY(0) translateX(0) scale(0.45); }
+  22% { opacity: 0.82; transform: translateY(-10px) translateX(-2px) scale(1); }
+  62% { opacity: 0.62; transform: translateY(-30px) translateX(3px) scale(0.9); }
+  100% { opacity: 0; transform: translateY(-54px) translateX(-1px) scale(0.45); }
+}
+
+@keyframes kidzitVesselSlosh {
+  0% { transform: rotate(0deg) translateY(0); }
+  28% { transform: rotate(-2.2deg) translateY(-3px); }
+  54% { transform: rotate(1.6deg) translateY(1.5px); }
+  78% { transform: rotate(-0.8deg) translateY(-0.5px); }
+  100% { transform: rotate(0deg) translateY(0); }
+}
+
+@keyframes kidzitFloatBadge {
+  0% { opacity: 0; transform: translate(-50%, 12px) scale(0.8); }
+  18% { opacity: 1; transform: translate(-50%, -2px) scale(1.06); }
+  72% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -28px) scale(0.94); }
+}
+
+@keyframes kidzitGlassPipPop {
+  0% { transform: scale(0.76) translateY(3px); }
+  55% { transform: scale(1.12) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes kidzitNextPipPulse {
+  0%, 100% { border-color: #B7C593; box-shadow: 0 0 0 0 rgba(106, 126, 64, 0.16); }
+  50% { border-color: #6A7E40; box-shadow: 0 0 0 4px rgba(106, 126, 64, 0); }
+}
+
+@keyframes kidzitIdleFloat {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-3.5px) rotate(-1deg); }
+}
+
+@keyframes kidzitShadowBreath {
+  0%, 100% { transform: scaleX(1); opacity: 0.34; }
+  50% { transform: scaleX(0.86); opacity: 0.2; }
+}
+
+@keyframes kidzitGoalRingPulse {
+  0% { transform: scale(0.96); opacity: 0.58; }
+  100% { transform: scale(1.14); opacity: 0; }
+}
+
+@keyframes kidzitBarGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes kidzitDrinkBtnFill {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(0%); }
+}
+
+.animate-pour-glass-arc {
+  transform-origin: 50% 50%;
+  animation: kidzitPourGlassArc 1380ms cubic-bezier(0.28, 0.88, 0.24, 1) forwards;
+}
+.animate-glass-gravity {
+  transform-origin: 34px 42px;
+  animation: kidzitGlassWaterGravity 1380ms cubic-bezier(0.32, 0.08, 0.24, 1) forwards;
+}
+.animate-glass-meniscus {
+  animation: kidzitGlassMeniscusSlosh 1380ms ease-in-out forwards;
+}
+.animate-pour-stream-reveal {
+  animation: kidzitPourStreamReveal 1380ms cubic-bezier(0.25, 0.6, 0.3, 1) forwards;
+}
+.animate-pour-stream-flow {
+  stroke-dasharray: 14 14;
+  animation: kidzitPourStreamFlow 420ms linear infinite;
+}
+.animate-tail-drip {
+  animation: kidzitTailDrip 1380ms cubic-bezier(0.35, 0.04, 0.65, 0.96) forwards;
+}
+.animate-surface-ripple {
+  animation: kidzitSurfaceRipple 1280ms cubic-bezier(0.18, 0.68, 0.3, 1) forwards;
+}
+.animate-splash-drop {
+  animation: kidzitSplashDropUp 1240ms cubic-bezier(0.22, 0.72, 0.3, 1) forwards;
+}
+.animate-vessel-bubble {
+  animation: kidzitVesselBubble 960ms ease-out forwards;
+}
+.animate-vessel-slosh {
+  transform-origin: center center;
+  animation: kidzitVesselSlosh 920ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+.animate-float-badge {
+  animation: kidzitFloatBadge 1200ms cubic-bezier(0.2, 1.15, 0.35, 1) forwards;
+}
+.animate-pip-pop {
+  animation: kidzitGlassPipPop 380ms cubic-bezier(0.2, 1.38, 0.36, 1) both;
+}
+.animate-next-pip {
+  animation: kidzitNextPipPulse 2.1s ease-in-out infinite;
+}
+.animate-idle-float {
+  animation: kidzitIdleFloat 3.6s ease-in-out infinite;
+}
+.animate-shadow-breath {
+  animation: kidzitShadowBreath 3.6s ease-in-out infinite;
+}
+.animate-goal-ring-pulse {
+  animation: kidzitGoalRingPulse 1200ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+.animate-bar-grow {
+  transform-origin: bottom center;
+  animation: kidzitBarGrow 640ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-drink-btn-fill {
+  animation: kidzitDrinkBtnFill 1390ms cubic-bezier(0.22, 0.85, 0.32, 1) forwards;
+}
+
+/* 30. Baby Foot Kick Button */
+@keyframes kidzitFootKickSingle {
+  0% { transform: translate(0, 0) rotate(-6deg) scale(1); }
+  20% { transform: translate(-2px, -9px) rotate(-14deg) scale(1.09, 0.94); }
+  50% { transform: translate(2px, 3px) rotate(-1deg) scale(0.96, 1.04); }
+  76% { transform: translate(-1px, -2px) rotate(-8deg) scale(1.02); }
+  100% { transform: translate(0, 0) rotate(-6deg) scale(1); }
+}
+
+@keyframes kidzitFootIdleSingle {
+  0%, 100% { transform: rotate(-6deg) translateY(0px); }
+  50% { transform: rotate(-8deg) translateY(-3px); }
+}
+
+@keyframes kidzitFootShapeRipple {
+  0% {
+    opacity: 0.62;
+    transform: rotate(-6deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.52);
+  }
+}
+
+@keyframes kidzitKickPopFloat {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.76); }
+  25% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(0.94); }
+}
+
+.foot-rest-single {
+  transform: rotate(-6deg);
+  animation: kidzitFootIdleSingle 3.4s ease-in-out infinite;
+}
+.animate-foot-kick-single {
+  animation: kidzitFootKickSingle 480ms cubic-bezier(0.22, 1.32, 0.36, 1) both;
+}
+.animate-foot-shape-ripple {
+  animation: kidzitFootShapeRipple 720ms cubic-bezier(0.18, 0.72, 0.3, 1) forwards;
+}
+.animate-kick-pop-float {
+  animation: kidzitKickPopFloat 680ms cubic-bezier(0.2, 1.15, 0.35, 1) forwards;
+}
+
+/* 31. Animated Health & Vitals Trend Chart */
+@keyframes kidzitChartGridFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes kidzitChartLineDraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@keyframes kidzitChartAreaReveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+    opacity: 0.25;
+  }
+  to {
+    clip-path: inset(0 0% 0 0);
+    opacity: 1;
+  }
+}
+
+@keyframes kidzitChartPointPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes kidzitChartLatestHalo {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.75);
+  }
+  70% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.15);
+  }
+}
+
+@keyframes kidzitChartLabelRise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kidzitChartTooltipIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes kidzitChartRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes kidzitChartThresholdFade {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-chart-grid-fade {
+  animation: kidzitChartGridFade 380ms ease-out both;
+}
+.animate-chart-line-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: kidzitChartLineDraw 740ms cubic-bezier(0.25, 0.9, 0.32, 1) 40ms forwards;
+}
+.animate-chart-area-reveal {
+  animation: kidzitChartAreaReveal 740ms cubic-bezier(0.25, 0.9, 0.32, 1) 40ms both;
+}
+.animate-chart-point-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kidzitChartPointPop 360ms cubic-bezier(0.2, 1.32, 0.36, 1) both;
+}
+.animate-chart-latest-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kidzitChartLatestHalo 2.4s cubic-bezier(0.18, 0.72, 0.3, 1) 820ms infinite;
+}
+.animate-chart-label-rise {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: kidzitChartLabelRise 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-chart-tooltip-in {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: kidzitChartLabelRise 170ms cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+}
+.animate-chart-row-in {
+  animation: kidzitChartRowIn 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-chart-threshold-fade {
+  animation: kidzitChartThresholdFade 420ms ease-out 460ms both;
+}
+
+/* 32. Journey Stage Selector Animations */
+@keyframes kidzitJourneyCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kidzitJourneyIconPop {
+  0% { transform: scale(0.86) rotate(-6deg); }
+  55% { transform: scale(1.12) rotate(4deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+
+@keyframes kidzitJourneyCheckPop {
+  0% { transform: scale(0.45); opacity: 0; }
+  65% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes kidzitJourneyRingPulse {
+  0% { transform: scale(0.92); opacity: 0.48; }
+  100% { transform: scale(1.52); opacity: 0; }
+}
+
+@keyframes kidzitJourneyStep2Fill {
+  from { transform: scaleX(0.5); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes kidzitJourneyStep3Fill {
+  from { transform: scaleX(0.67); }
+  to { transform: scaleX(1); }
+}
+
+.animate-journey-card-in {
+  animation: kidzitJourneyCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-journey-icon-pop {
+  animation: kidzitJourneyIconPop 380ms cubic-bezier(0.2, 1.35, 0.36, 1) both;
+}
+.animate-journey-check-pop {
+  animation: kidzitJourneyCheckPop 280ms cubic-bezier(0.2, 1.35, 0.36, 1) both;
+}
+.animate-journey-ring-pulse {
+  animation: kidzitJourneyRingPulse 760ms cubic-bezier(0.18, 0.72, 0.3, 1) forwards;
+}
+.animate-journey-step2-fill {
+  transform-origin: left center;
+  animation: kidzitJourneyStep2Fill 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.animate-journey-step3-fill {
+  transform-origin: left center;
+  animation: kidzitJourneyStep3Fill 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-in,
+  .animate-fade-in,
+  .animate-pulse-ring,
+  .animate-number-pop,
+  .animate-text-swap,
+  .animate-confetti-piece,
+  .animate-icon-swap,
+  .animate-success-halo,
+  .animate-circle-draw,
+  .animate-check-draw,
+  .animate-error-shake,
+  .animate-clear-dissolve,
+  .skeleton-shimmer,
+  .animate-text-reveal,
+  .shimmer-text,
+  .soft-glow,
+  .animate-toast-slide,
+  .animate-toast-progress,
+  .animate-like-pop,
+  .animate-like-ring,
+  .animate-checkbox-bounce,
+  .animate-tick-path,
+  .animate-handoff-in,
+  .animate-toggle-squash-on,
+  .animate-toggle-squash-off,
+  .animate-origin-menu,
+  .animate-btn-progress-fill,
+  .animate-btn-spin,
+  .animate-liquid-wave-fast,
+  .animate-liquid-wave-slow,
+  .animate-pour-glass-arc,
+  .animate-glass-gravity,
+  .animate-glass-meniscus,
+  .animate-pour-stream-reveal,
+  .animate-pour-stream-flow,
+  .animate-tail-drip,
+  .animate-surface-ripple,
+  .animate-splash-drop,
+  .animate-vessel-bubble,
+  .animate-vessel-slosh,
+  .animate-float-badge,
+  .animate-pip-pop,
+  .animate-next-pip,
+  .animate-idle-float,
+  .animate-shadow-breath,
+  .animate-goal-ring-pulse,
+  .animate-bar-grow,
+  .animate-drink-btn-fill,
+  .foot-rest-single,
+  .animate-foot-kick-single,
+  .animate-foot-shape-ripple,
+  .animate-kick-pop-float,
+  .animate-chart-grid-fade,
+  .animate-chart-line-draw,
+  .animate-chart-area-reveal,
+  .animate-chart-point-pop,
+  .animate-chart-latest-halo,
+  .animate-chart-label-rise,
+  .animate-chart-tooltip-in,
+  .animate-chart-row-in,
+  .animate-chart-threshold-fade,
+  .animate-journey-card-in,
+  .animate-journey-icon-pop,
+  .animate-journey-check-pop,
+  .animate-journey-ring-pulse,
+  .animate-journey-step2-fill,
+  .animate-journey-step3-fill {
+    animation: none !important;
+    -webkit-text-fill-color: initial;
+  }
+  .animate-toggle-squash-on {
+    transform: translateX(20px) !important;
+  }
+  .animate-toggle-squash-off {
+    transform: translateX(0) !important;
+  }
+  .animate-circle-draw,
+  .animate-check-draw,
+  .animate-tick-path,
+  .animate-chart-line-draw {
+    stroke-dashoffset: 0 !important;
+  }
+  .animate-chart-area-reveal {
+    clip-path: inset(0 0 0 0) !important;
+    opacity: 1 !important;
+  }
+  .animate-chart-latest-halo {
+    opacity: 0 !important;
+  }
+  .avatar-hover,
+  .arrow-nudge-group .arrow-nudge,
+  .arrow-nudge-diag,
+  .search-expand-shell,
+  .mini-tumbler-fill {
+    transition: none !important;
+  }
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 10px);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
