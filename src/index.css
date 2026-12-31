@@ -1022,7 +1022,21 @@
   .animate-journey-check-pop,
   .animate-journey-ring-pulse,
   .animate-journey-step2-fill,
-  .animate-journey-step3-fill {
+  .animate-journey-step3-fill,
+  .animate-mode-exit,
+  .animate-mode-enter,
+  .animate-mode-ring-in,
+  .animate-mode-wash,
+  .animate-backdrop-in,
+  .animate-backdrop-out,
+  .animate-dialog-in,
+  .animate-dialog-out,
+  .animate-dialog-item,
+  .animate-page-tab-forward,
+  .animate-page-tab-back,
+  .animate-page-push,
+  .animate-page-pop,
+  .animate-page-fade {
     animation: none !important;
     -webkit-text-fill-color: initial;
   }
@@ -1052,6 +1066,264 @@
   .mini-tumbler-fill {
     transition: none !important;
   }
+}
+
+/* Smooth Mode Transition Animations */
+@keyframes kidzitModeExit {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.988);
+    filter: blur(2px);
+  }
+}
+
+@keyframes kidzitModeEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.986);
+    filter: blur(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes kidzitModeRingIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9) rotate(-14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes kidzitModeWash {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  38% {
+    opacity: 0.42;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+}
+
+.animate-mode-exit {
+  animation: kidzitModeExit 175ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: opacity, transform, filter;
+}
+
+.animate-mode-enter {
+  animation: kidzitModeEnter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform, filter;
+}
+
+.animate-mode-ring-in {
+  animation: kidzitModeRingIn 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  transform-origin: center;
+}
+
+.animate-mode-wash {
+  animation: kidzitModeWash 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: opacity, transform;
+}
+
+/* Refined Dialog & Sheet Transitions */
+@keyframes kidzitBackdropIn {
+  0% {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+@keyframes kidzitBackdropOut {
+  0% {
+    opacity: 1;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  100% {
+    opacity: 0;
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+}
+
+@keyframes kidzitDialogInMobile {
+  0% {
+    opacity: 0;
+    transform: translateY(34px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes kidzitDialogInDesktop {
+  0% {
+    opacity: 0;
+    transform: translateY(18px) scale(0.935);
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes kidzitDialogOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.955);
+    filter: blur(1.5px);
+  }
+}
+
+@keyframes kidzitDialogItemIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-backdrop-in {
+  animation: kidzitBackdropIn 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-backdrop-out {
+  animation: kidzitBackdropOut 210ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.animate-dialog-in {
+  animation: kidzitDialogInMobile 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, transform;
+}
+
+@media (min-width: 1024px) {
+  .animate-dialog-in {
+    animation: kidzitDialogInDesktop 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    will-change: opacity, transform, filter;
+  }
+}
+
+.animate-dialog-out {
+  animation: kidzitDialogOut 210ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  will-change: opacity, transform, filter;
+}
+
+.animate-dialog-item {
+  animation: kidzitDialogItemIn 340ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Smooth Page & Screen Navigation Transitions */
+@keyframes kidzitPageTabForward {
+  0% {
+    opacity: 0;
+    transform: translate3d(22px, 0, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kidzitPageTabBack {
+  0% {
+    opacity: 0;
+    transform: translate3d(-22px, 0, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kidzitPagePush {
+  0% {
+    opacity: 0;
+    transform: translate3d(26px, 8px, 0) scale(0.988);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kidzitPagePop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-18px, 0, 0) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes kidzitPageFade {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.994);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-page-tab-forward {
+  animation: kidzitPageTabForward 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: opacity, transform;
+}
+
+.animate-page-tab-back {
+  animation: kidzitPageTabBack 320ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: opacity, transform;
+}
+
+.animate-page-push {
+  animation: kidzitPagePush 360ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: opacity, transform;
+}
+
+.animate-page-pop {
+  animation: kidzitPagePop 300ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: opacity, transform;
+}
+
+.animate-page-fade {
+  animation: kidzitPageFade 280ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  will-change: opacity, transform;
 }
 
 .pb-safe {

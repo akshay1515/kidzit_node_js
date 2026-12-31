@@ -263,46 +263,174 @@ export function ToggleSwitch({
   );
 }
 
+export function useAnimatedMount(open: boolean, exitMs = 210): {
+  rendered: boolean;
+  closing: boolean;
+} {
+  const [rendered, setRendered] = useState(open);
+  const [closing, setClosing] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      setClosing(false);
+      return;
+    }
+    if (!rendered) return;
+    setClosing(true);
+    const t = window.setTimeout(() => {
+      setRendered(false);
+      setClosing(false);
+    }, exitMs);
+    return () => window.clearTimeout(t);
+  }, [open, rendered, exitMs]);
+
+  return { rendered, closing };
+}
+
+let activeScrollLocks = 0;
+let savedBodyOverflow = '';
+let savedHtmlOverflow = '';
+let savedBodyPaddingRight = '';
+
+export function useBodyScrollLock(locked: boolean): void {
+  useEffect(() => {
+    if (!locked) return;
+    if (activeScrollLocks === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      savedHtmlOverflow = document.documentElement.style.overflow;
+      savedBodyPaddingRight = document.body.style.paddingRight;
+      const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+      document.documentElement.style.overflow = 'hidden';
+      document.body.style.overflow = 'hidden';
+      if (scrollbarWidth > 0) {
+        document.body.style.paddingRight = `${scrollbarWidth}px`;
+      }
+    }
+    activeScrollLocks += 1;
+
+    return () => {
+      activeScrollLocks = Math.max(0, activeScrollLocks - 1);
+      if (activeScrollLocks === 0) {
+        document.documentElement.style.overflow = savedHtmlOverflow;
+        document.body.style.overflow = savedBodyOverflow;
+        document.body.style.paddingRight = savedBodyPaddingRight;
+      }
+    };
+  }, [locked]);
+}
+
 export function BottomSheet({
   open,
   title,
+  subtitle,
+  icon,
+  tone = 'olive',
   onClose,
   children,
 }: {
   open: boolean;
   title: string;
+  subtitle?: string;
+  icon?: React.ReactNode;
+  tone?: 'olive' | 'terracotta';
   onClose: () => void;
   children: React.ReactNode;
 }) {
-  if (!open) return null;
+  const { rendered, closing } = useAnimatedMount(open, 210);
+  useBodyScrollLock(rendered);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  if (!rendered) return null;
+
+  const isRose = tone === 'terracotta';
+  const headerGradient = isRose
+    ? 'from-[#FDF1EF] via-[#FFF9F8] to-white/90'
+    : 'from-[#F1F5E8] via-[#FAFBF6] to-white/90';
+  const accentStrip = isRose
+    ? 'from-[#D9786C] via-[#E9A59B] to-[#D9786C]/20'
+    : 'from-[#3B4D14] via-[#6A7E40] to-[#9BB05C]/30';
+  const iconBadge = isRose
+    ? 'bg-white text-[#B34B3F] ring-1 ring-[#F0D5D0] shadow-[0_6px_16px_-6px_rgba(179,75,63,0.28)]'
+    : 'bg-white text-[#3B4D14] ring-1 ring-[#DCE3C7] shadow-[0_6px_16px_-6px_rgba(59,77,20,0.24)]';
+
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-end lg:items-center justify-center bg-[#1B1C17]/35 animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      onClick={onClose}
     >
+      {/* Frosted Animated Backdrop */}
+      <button
+        type="button"
+        aria-label="Close dialog backdrop"
+        onClick={onClose}
+        className={`absolute inset-0 bg-[#1B1C17]/38 touch-none cursor-pointer ${
+          closing ? 'animate-backdrop-out' : 'animate-backdrop-in'
+        }`}
+      />
+
+      {/* Elevated Botanical Sheet / Dialog */}
       <div
-        className="relative w-full max-w-lg bg-white rounded-t-[28px] lg:rounded-[28px] shadow-float-sheet max-h-[88vh] flex flex-col animate-sheet-in overflow-hidden"
+        className={`relative z-10 w-full max-w-[490px] bg-gradient-to-b from-white via-white to-[#FBFAF1] rounded-t-[30px] lg:rounded-[30px] ring-1 ring-[#EAE8DE] border border-white/80 shadow-[0_28px_72px_-16px_rgba(27,28,23,0.3),0_8px_24px_-8px_rgba(59,77,20,0.12)] max-h-[88dvh] flex flex-col overflow-hidden ${
+          closing ? 'animate-dialog-out' : 'animate-dialog-in'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
+        <div
+          aria-hidden="true"
+          className={`relative z-10 h-[3px] w-full bg-gradient-to-r ${accentStrip} shrink-0`}
+        />
         <SheetMandalaAccent />
-        <div className="relative z-10 pt-3 px-5 pb-3 border-b border-[#EAE8DE] shrink-0">
-          <div className="w-10 h-1 rounded-full bg-[#DAD8CC] mx-auto mb-3 lg:hidden" />
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="font-display text-[20px] font-semibold text-[#1B1C17]">{title}</h2>
+
+        <div
+          className={`relative z-10 pt-3 px-5 sm:px-6 pb-4 bg-gradient-to-b ${headerGradient} border-b border-[#EAE8DE]/80 shrink-0`}
+        >
+          <div className="w-11 h-1.5 rounded-full bg-[#DCDAC9]/90 mx-auto mb-3.5 lg:hidden" />
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
+              {icon && (
+                <div
+                  className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 animate-icon-swap ${iconBadge}`}
+                >
+                  {icon}
+                </div>
+              )}
+              <div className="min-w-0">
+                <h2 className="font-display text-[22px] leading-[27px] font-bold tracking-[-0.2px] text-[#1B1C17] truncate">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p className="text-[12.5px] leading-[17px] text-[#596246] mt-0.5 truncate tabular-nums">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={onClose}
               aria-label="Close modal"
-              className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-full bg-white/80 text-[#596246] hover:bg-[#EEF2E2] cursor-pointer"
+              className="w-10 h-10 -mr-1 rounded-full bg-white/90 border border-[#EAE8DE] flex items-center justify-center text-[#596246] hover:bg-[#EEF2E2] hover:text-[#1B1C17] hover:rotate-90 active:scale-90 transition-all duration-250 shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B4D14]"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" strokeWidth={2.2} />
             </button>
           </div>
         </div>
-        <div className="relative z-10 p-5 overflow-y-auto pb-safe">{children}</div>
+
+        <div className="relative z-10 px-5 sm:px-6 py-5 overflow-y-auto overscroll-contain pb-safe">
+          {children}
+        </div>
       </div>
     </div>,
     document.body
@@ -395,6 +523,11 @@ export function SafeImage({
   fallbackTitle: string;
 }) {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   if (failed) {
     return (
       <div

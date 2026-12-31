@@ -164,6 +164,7 @@ export interface PlanOption {
 
 export interface UserProfile {
   name: string;
+  avatarUrl?: string;
   partnerName: string;
   babyName: string;
   phone: string;

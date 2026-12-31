@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Baby,
@@ -36,13 +36,18 @@ import {
   upsertPeriodLog,
 } from './core/periodLogic';
 import { getRoleCapabilities } from './core/roleCapabilities';
+import {
+  getNavigateTransitionDirection,
+  getTabTransitionDirection,
+  type NavTransitionDirection,
+} from './core/navigationTransition';
 import { INITIAL_STATE, TODAY_ISO } from './core/seedData';
 import { clearPersistedState, loadPersistedState, savePersistedState } from './core/storage';
-import { AppShell } from './components/AppShell';
+import { AppShell, type ModeTransitionPhase } from './components/AppShell';
 import { BabyFeetButton } from './components/BabyFeetButton';
 import { SheetMandalaAccent } from './components/MandalaBackdrop';
 import { ConfettiBurst } from './components/Motion';
-import { Button, Toast } from './components/ui';
+import { Button, Toast, useAnimatedMount, useBodyScrollLock } from './components/ui';
 import { OnboardingFlow } from './features/onboarding/OnboardingFlow';
 import { HomeViews } from './features/home/HomeViews';
 import { CalendarView } from './features/calendar/CalendarView';
@@ -88,8 +93,38 @@ export default function App() {
   const [history, setHistory] = useState<ScreenId[]>([]);
   const [activeTab, setActiveTab] = useState<RootTab>('home');
   const [quickLogOpen, setQuickLogOpen] = useState(false);
+  const { rendered: quickLogRendered, closing: quickLogClosing } = useAnimatedMount(
+    quickLogOpen,
+    210
+  );
+  useBodyScrollLock(quickLogRendered);
   const [toast, setToast] = useState<string | null>(null);
   const [confettiKey, setConfettiKey] = useState(0);
+  const [modePhase, setModePhase] = useState<ModeTransitionPhase>('idle');
+  const [pendingMode, setPendingMode] = useState<JourneyMode | null>(null);
+  const [modeWashKey, setModeWashKey] = useState(0);
+  const [navTransition, setNavTransition] = useState<{
+    direction: NavTransitionDirection;
+    seq: number;
+  }>({ direction: 'none', seq: 0 });
+  const exitTimerRef = useRef<number | null>(null);
+  const enterTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!quickLogOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQuickLogOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [quickLogOpen]);
+
+  useEffect(() => {
+    return () => {
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+      if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
+    };
+  }, []);
 
   const celebrate = useCallback(() => {
     setConfettiKey((k) => k + 1);
@@ -112,18 +147,21 @@ export default function App() {
   const navigate = useCallback(
     (next: ScreenId) => {
       if (next === screen) return;
+      const direction = getNavigateTransitionDirection(screen, next);
+      setNavTransition((prev) => ({ direction, seq: prev.seq + 1 }));
       setHistory((prev) => [...prev.slice(-15), screen]);
       setScreen(next);
       if (next === 'home') setActiveTab('home');
       else if (next === 'calendar' || next === 'vaccines') setActiveTab('calendar');
       else if (next === 'tools') setActiveTab('tools');
       else if (next === 'profile') setActiveTab('profile');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0 });
     },
     [screen]
   );
 
   const goBack = useCallback(() => {
+    setNavTransition((prev) => ({ direction: 'pop', seq: prev.seq + 1 }));
     setHistory((prev) => {
       if (prev.length === 0) {
         setScreen('home');
@@ -136,40 +174,68 @@ export default function App() {
       else if (next === 'calendar' || next === 'vaccines') setActiveTab('calendar');
       else if (next === 'tools') setActiveTab('tools');
       else if (next === 'profile') setActiveTab('profile');
+      window.scrollTo({ top: 0 });
       return prev.slice(0, -1);
     });
   }, []);
 
   const handleSelectTab = useCallback(
     (tab: RootTab) => {
+      const targetScreen: ScreenId =
+        tab === 'calendar' && state.profile.mode === 'postpartum' ? 'vaccines' : tab;
+      if (screen === targetScreen) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      const direction = getTabTransitionDirection(activeTab, tab, screen, state.profile.mode);
+      setNavTransition((prev) => ({ direction, seq: prev.seq + 1 }));
       setActiveTab(tab);
       setHistory([]);
-      if (tab === 'calendar' && state.profile.mode === 'postpartum') {
-        setScreen('vaccines');
-      } else {
-        setScreen(tab);
-      }
+      setScreen(targetScreen);
       window.scrollTo({ top: 0 });
     },
-    [state.profile.mode]
+    [activeTab, screen, state.profile.mode]
   );
 
   const handleChangeMode = useCallback(
     (mode: JourneyMode) => {
-      setState((prev) => ({
-        ...prev,
-        profile: {
-          ...prev.profile,
-          mode,
-          role: mode === 'partner' ? 'father' : 'mother',
-        },
-      }));
-      setActiveTab('home');
-      setScreen('home');
-      setHistory([]);
-      showToast(`Switched to ${mode} mode`);
+      const isAlreadyTarget =
+        mode === state.profile.mode && pendingMode === null && screen === 'home';
+      if (isAlreadyTarget || mode === pendingMode) return;
+
+      if (exitTimerRef.current !== null) window.clearTimeout(exitTimerRef.current);
+      if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
+
+      setPendingMode(mode);
+      setModePhase('exiting');
+      setModeWashKey((k) => k + 1);
+
+      exitTimerRef.current = window.setTimeout(() => {
+        setState((prev) => ({
+          ...prev,
+          profile: {
+            ...prev.profile,
+            mode,
+            role: mode === 'partner' ? 'father' : 'mother',
+          },
+        }));
+        setActiveTab('home');
+        setScreen('home');
+        setHistory([]);
+        setNavTransition((prev) => ({ direction: 'none', seq: prev.seq + 1 }));
+        setPendingMode(null);
+        setModePhase('entering');
+        window.scrollTo({ top: 0 });
+        showToast(`Switched to ${mode} mode`);
+
+        enterTimerRef.current = window.setTimeout(() => {
+          setModePhase('idle');
+          enterTimerRef.current = null;
+        }, 440);
+        exitTimerRef.current = null;
+      }, 175);
     },
-    [showToast]
+    [pendingMode, screen, showToast, state.profile.mode]
   );
 
   const handleResetDemo = useCallback(() => {
@@ -178,6 +244,7 @@ export default function App() {
     setActiveTab('home');
     setScreen('home');
     setHistory([]);
+    setNavTransition((prev) => ({ direction: 'fade', seq: prev.seq + 1 }));
     showToast('Preview data reset to defaults');
   }, [showToast]);
 
@@ -247,6 +314,11 @@ export default function App() {
     <AppShell
       activeTab={activeTab}
       mode={state.profile.mode}
+      pendingMode={pendingMode}
+      modeTransitionPhase={modePhase}
+      modeWashKey={modeWashKey}
+      pageTransition={navTransition.direction}
+      pageTransitionKey={screen === 'home' ? `home-${state.profile.mode}-${navTransition.seq}` : `${screen}-${navTransition.seq}`}
       screen={screen}
       playingTrack={playingTrack}
       isPlaying={state.isPlaying}
@@ -272,6 +344,7 @@ export default function App() {
       <ConfettiBurst triggerKey={confettiKey} />
       {screen === 'home' && (
         <HomeViews
+          key={state.profile.mode}
           state={state}
           onNavigate={navigate}
           onIncrementWater={() => {
@@ -650,6 +723,7 @@ export default function App() {
           transactionId={state.profile.activePlan?.lastTransactionId ?? 'KIDZ-9842-2026'}
           validUntil={state.profile.activePlan?.validUntil ?? 'Sep 28, 2027'}
           onDone={() => {
+            setNavTransition((prev) => ({ direction: 'fade', seq: prev.seq + 1 }));
             setActiveTab('home');
             setScreen('home');
             setHistory([]);
@@ -665,7 +739,12 @@ export default function App() {
           onUpdateProfile={(patch) =>
             setState((prev) => ({
               ...prev,
-              profile: { ...prev.profile, name: patch.name, phone: patch.phone },
+              profile: {
+                ...prev.profile,
+                ...(patch.name !== undefined ? { name: patch.name } : {}),
+                ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
+                ...('avatarUrl' in patch ? { avatarUrl: patch.avatarUrl } : {}),
+              },
             }))
           }
           onResetDemo={handleResetDemo}
@@ -764,7 +843,7 @@ export default function App() {
         />
       )}
 
-      {quickLogOpen && (() => {
+      {quickLogRendered && (() => {
         const mode = state.profile.mode;
         const roleCfg = getRoleCapabilities(mode);
         const pregNow = calculatePregnancyFromLmp(state.profile.lmpDate, TODAY_ISO);
@@ -797,22 +876,34 @@ export default function App() {
         };
 
         return createPortal(
-          <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center">
+          <div className="fixed inset-0 z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overscroll-none">
             <button
               type="button"
               aria-label="Close quick log"
               onClick={() => setQuickLogOpen(false)}
-              className="absolute inset-0 bg-[#1B1C17]/38 cursor-pointer"
+              className={`absolute inset-0 bg-[#1B1C17]/38 touch-none cursor-pointer ${
+                quickLogClosing ? 'animate-backdrop-out' : 'animate-backdrop-in'
+              }`}
             />
             <div
               role="dialog"
               aria-modal="true"
               aria-label={roleCfg.quickLogTitle}
-              className="relative z-10 w-full max-w-md bg-[#FBFAF1] rounded-t-[28px] lg:rounded-[28px] p-5 pb-7 shadow-float-sheet animate-sheet-in overflow-hidden"
+              className={`relative z-10 w-full max-w-md max-h-[88dvh] flex flex-col bg-gradient-to-b from-white via-[#FFFFFF] to-[#FBFAF1] rounded-t-[30px] lg:rounded-[30px] ring-1 ring-[#EAE8DE] border border-white/80 shadow-[0_28px_72px_-16px_rgba(27,28,23,0.3),0_8px_24px_-8px_rgba(59,77,20,0.12)] overflow-hidden ${
+                quickLogClosing ? 'animate-dialog-out' : 'animate-dialog-in'
+              }`}
             >
+              <div
+                aria-hidden="true"
+                className={`relative z-10 h-[3px] w-full bg-gradient-to-r shrink-0 ${
+                  mode === 'cycle'
+                    ? 'from-[#D9786C] via-[#E9A59B] to-[#D9786C]/20'
+                    : 'from-[#3B4D14] via-[#6A7E40] to-[#9BB05C]/30'
+                }`}
+              />
               <SheetMandalaAccent />
-              <div className="relative z-10">
-                <div className="w-10 h-1 rounded-full bg-[#DCDAC9] mx-auto mb-4" aria-hidden="true" />
+              <div className="relative z-10 p-5 sm:p-6 pb-7 overflow-y-auto overscroll-contain">
+                <div className="w-11 h-1.5 rounded-full bg-[#DCDAC9]/90 mx-auto mb-4 lg:hidden" aria-hidden="true" />
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div>
                     <h2 className="font-display text-[24px] leading-[30px] font-bold text-[#1B1C17]">
@@ -826,9 +917,9 @@ export default function App() {
                     type="button"
                     onClick={() => setQuickLogOpen(false)}
                     aria-label="Close quick log sheet"
-                    className="w-10 h-10 rounded-full border border-[#EAE8DE] bg-white flex items-center justify-center text-[#1B1C17] hover:bg-[#EEF2E2] cursor-pointer"
+                    className="w-10 h-10 rounded-full border border-[#EAE8DE] bg-white flex items-center justify-center text-[#596246] hover:bg-[#EEF2E2] hover:text-[#1B1C17] hover:rotate-90 active:scale-90 transition-all duration-250 cursor-pointer"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" strokeWidth={2.2} />
                   </button>
                 </div>
 

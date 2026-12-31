@@ -1,17 +1,21 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Activity,
   ArrowLeftRight,
   Award,
+  Baby,
   Bell,
   Calendar,
+  Camera,
   Check,
   ChevronRight,
   Copy,
   Download,
   Droplet,
   EyeOff,
+  Flower2,
   Footprints,
+  HandHeart,
   HeartPulse,
   HelpCircle,
   Languages,
@@ -27,11 +31,11 @@ import {
 } from 'lucide-react';
 import type { AppState, JourneyMode, ReminderItem, ScreenId } from '../../app/types';
 import { AppAssets } from '../../core/assets';
+import { getProfileAvatarUrl, resizeImageFileToDataUrl } from '../../core/avatarUtils';
 import { LANGUAGES } from '../../core/seedData';
 import { getRoleCapabilities } from '../../core/roleCapabilities';
 import { HoldToConfirmButton } from '../../components/Motion';
 import { BottomSheet, Button, Card, SafeImage, ScreenHeader, ToggleSwitch } from '../../components/ui';
-import { SectionInfoButton } from '../../components/SectionInfo';
 
 export function ProfileView({
   state,
@@ -44,7 +48,7 @@ export function ProfileView({
   state: AppState;
   onNavigate: (screen: ScreenId) => void;
   onChangeMode: (mode: JourneyMode) => void;
-  onUpdateProfile: (patch: { name: string; phone: string }) => void;
+  onUpdateProfile: (patch: { name?: string; phone?: string; avatarUrl?: string }) => void;
   onResetDemo: () => void;
   onToast: (msg: string) => void;
 }) {
@@ -52,6 +56,44 @@ export function ProfileView({
   const [editOpen, setEditOpen] = useState(false);
   const [nameDraft, setNameDraft] = useState(state.profile.name);
   const [phoneDraft, setPhoneDraft] = useState(state.profile.phone);
+  const [avatarDraft, setAvatarDraft] = useState<string | undefined>(state.profile.avatarUrl);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const modeSwitchTimerRef = useRef<number | null>(null);
+  const quickPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const editPhotoInputRef = useRef<HTMLInputElement | null>(null);
+
+  const currentAvatarSrc = getProfileAvatarUrl(state.profile.avatarUrl, AppAssets.profileMom);
+  const draftAvatarSrc = getProfileAvatarUrl(avatarDraft, AppAssets.profileMom);
+
+  const handlePhotoFile = async (file: File | undefined, applyImmediately: boolean) => {
+    if (!file) return;
+    setPhotoError(null);
+    setPhotoBusy(true);
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 320);
+      if (applyImmediately) {
+        onUpdateProfile({ avatarUrl: dataUrl });
+        onToast('Profile photo updated');
+      } else {
+        setAvatarDraft(dataUrl);
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to update photo.';
+      setPhotoError(msg);
+      if (applyImmediately) onToast(msg);
+    } finally {
+      setPhotoBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    return () => {
+      if (modeSwitchTimerRef.current !== null) {
+        window.clearTimeout(modeSwitchTimerRef.current);
+      }
+    };
+  }, []);
 
   const modeLabels: Record<JourneyMode, string> = {
     pregnancy: 'Pregnancy · Week 24',
@@ -185,14 +227,39 @@ export function ProfileView({
       {/* Header Profile Card */}
       <Card className="rounded-[24px] p-4 sm:p-5 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <div className="w-16 h-16 rounded-full border-2 border-[#EAE8DE] bg-[#FBFAF1] overflow-hidden shrink-0">
-            <SafeImage
-              src={AppAssets.profileMom}
-              alt={state.profile.name}
-              fallbackTitle={state.profile.name.charAt(0)}
-              className="w-full h-full object-cover object-top"
-            />
-          </div>
+          <input
+            ref={quickPhotoInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              void handlePhotoFile(file, true);
+            }}
+          />
+          <button
+            type="button"
+            disabled={photoBusy}
+            onClick={() => quickPhotoInputRef.current?.click()}
+            aria-label="Change profile photo"
+            className="relative w-16 h-16 shrink-0 group cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B4D14] rounded-full"
+          >
+            <div className="w-full h-full rounded-full border-2 border-[#EAE8DE] bg-[#FBFAF1] overflow-hidden transition-transform duration-200 group-hover:scale-[1.03] group-active:scale-[0.97]">
+              <SafeImage
+                src={currentAvatarSrc}
+                alt={state.profile.name}
+                fallbackTitle={state.profile.name.charAt(0)}
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
+            <span
+              aria-hidden="true"
+              className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#3B4D14] text-white border-2 border-white shadow-sm flex items-center justify-center transition-transform duration-200 group-hover:scale-110"
+            >
+              <Camera className="w-3 h-3" strokeWidth={2.2} />
+            </span>
+          </button>
           <div className="min-w-0">
             <h1 className="font-display text-[22px] leading-[27px] font-bold text-[#1B1C17] truncate">
               {state.profile.name}
@@ -206,12 +273,13 @@ export function ProfileView({
           </div>
         </div>
         <div className="flex items-center gap-2 shrink-0">
-          <SectionInfoButton size="sm" />
           <button
             type="button"
             onClick={() => {
               setNameDraft(state.profile.name);
               setPhoneDraft(state.profile.phone);
+              setAvatarDraft(state.profile.avatarUrl);
+              setPhotoError(null);
               setEditOpen(true);
             }}
             className="min-h-[40px] px-4 rounded-full border border-[#EAE8DE] bg-white text-[13px] font-semibold text-[#1B1C17] hover:bg-[#FBFAF1] shrink-0 cursor-pointer"
@@ -280,42 +348,181 @@ export function ProfileView({
         />
       </div>
 
-      <BottomSheet open={modeOpen} title="Switch preview mode" onClose={() => setModeOpen(false)}>
+      <BottomSheet
+        open={modeOpen}
+        title="Switch preview mode"
+        subtitle="Preview each stage of The KidzIt journey"
+        icon={<ArrowLeftRight className="w-5 h-5" strokeWidth={1.9} />}
+        onClose={() => setModeOpen(false)}
+      >
         <div className="space-y-2.5">
           {(
             [
-              { id: 'pregnancy', label: 'Pregnancy Mode', desc: 'Week 24 · Daily updates & toolkit' },
-              { id: 'cycle', label: 'Cycle Tracking Mode', desc: 'Fertile ring & ovulation tracking' },
-              { id: 'partner', label: 'Father / Partner Mode', desc: 'Support prompts & shared tasks' },
-              { id: 'postpartum', label: 'Postpartum / Baby Mode', desc: 'Feeding, sleep, vaccines & recovery' },
-            ] as const
-          ).map((m) => (
-            <Card
-              key={m.id}
-              tone={state.profile.mode === m.id ? 'lavender' : 'white'}
-              onClick={() => {
-                onChangeMode(m.id);
-                setModeOpen(false);
-              }}
-            >
-              <p className="text-[15px] font-semibold text-[#1B1C17]">{m.label}</p>
-              <p className="text-[13px] text-[#596246] mt-0.5">{m.desc}</p>
-            </Card>
-          ))}
+              {
+                id: 'pregnancy' as const,
+                label: 'Pregnancy Mode',
+                desc: 'Week 24 · Daily updates & toolkit',
+                icon: <Baby className="w-5 h-5" strokeWidth={1.8} />,
+                iconBg: 'bg-[#EEF2E2] text-[#3B4D14]',
+                activeCard: 'bg-gradient-to-r from-[#F1F5E8] to-white border-[#3B4D14]/45 shadow-[0_8px_20px_-10px_rgba(59,77,20,0.28)]',
+              },
+              {
+                id: 'cycle' as const,
+                label: 'Cycle Tracking Mode',
+                desc: 'Fertile ring & ovulation tracking',
+                icon: <Flower2 className="w-5 h-5" strokeWidth={1.8} />,
+                iconBg: 'bg-[#FDF1EF] text-[#B34B3F]',
+                activeCard: 'bg-gradient-to-r from-[#FDF1EF] to-white border-[#D9786C]/55 shadow-[0_8px_20px_-10px_rgba(179,75,63,0.24)]',
+              },
+              {
+                id: 'partner' as const,
+                label: 'Father / Partner Mode',
+                desc: 'Support prompts & shared tasks',
+                icon: <HandHeart className="w-5 h-5" strokeWidth={1.8} />,
+                iconBg: 'bg-[#FCF6E6] text-[#98682C]',
+                activeCard: 'bg-gradient-to-r from-[#FCF6E6] to-white border-[#D5B254]/60 shadow-[0_8px_20px_-10px_rgba(152,104,44,0.22)]',
+              },
+              {
+                id: 'postpartum' as const,
+                label: 'Postpartum / Baby Mode',
+                desc: 'Feeding, sleep, vaccines & recovery',
+                icon: <Moon className="w-5 h-5" strokeWidth={1.8} />,
+                iconBg: 'bg-[#EEF2E2] text-[#3B4D14]',
+                activeCard: 'bg-gradient-to-r from-[#F1F5E8] to-white border-[#6A7E40]/55 shadow-[0_8px_20px_-10px_rgba(59,77,20,0.25)]',
+              },
+            ]
+          ).map((m, idx) => {
+            const active = state.profile.mode === m.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                aria-pressed={active}
+                style={{ animationDelay: `${40 + idx * 45}ms` }}
+                onClick={() => {
+                  setModeOpen(false);
+                  if (m.id === state.profile.mode) return;
+                  if (modeSwitchTimerRef.current !== null) {
+                    window.clearTimeout(modeSwitchTimerRef.current);
+                  }
+                  // Let the dialog finish clearing before running the mode crossfade
+                  modeSwitchTimerRef.current = window.setTimeout(() => {
+                    onChangeMode(m.id);
+                    modeSwitchTimerRef.current = null;
+                  }, 150);
+                }}
+                className={`animate-dialog-item w-full p-3.5 rounded-[18px] border text-left flex items-center gap-3.5 transition-all duration-200 hover:-translate-y-[1px] active:scale-[0.985] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3B4D14] ${
+                  active
+                    ? m.activeCard
+                    : 'bg-white border-[#EAE8DE] hover:border-[#D5DBC3] hover:bg-[#FBFAF1]/70'
+                }`}
+              >
+                <span
+                  className={`w-11 h-11 rounded-[14px] flex items-center justify-center shrink-0 ring-1 ring-black/[0.04] ${m.iconBg}`}
+                >
+                  {m.icon}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] font-semibold text-[#1B1C17] leading-tight">
+                    {m.label}
+                  </span>
+                  <span className="block text-[12.5px] text-[#596246] mt-0.5 leading-snug">
+                    {m.desc}
+                  </span>
+                </span>
+                <span
+                  aria-hidden="true"
+                  className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all duration-200 ${
+                    active
+                      ? 'bg-[#3B4D14] text-white scale-100'
+                      : 'border border-[#D5DBC3] bg-[#FBFAF1] scale-95'
+                  }`}
+                >
+                  {active && <Check className="w-3.5 h-3.5" strokeWidth={2.6} />}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </BottomSheet>
 
-      <BottomSheet open={editOpen} title="Edit profile" onClose={() => setEditOpen(false)}>
+      <BottomSheet
+        open={editOpen}
+        title="Edit profile"
+        subtitle="Update your photo, name, and phone number"
+        onClose={() => setEditOpen(false)}
+      >
         <form
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
             if (!nameDraft.trim()) return;
-            onUpdateProfile({ name: nameDraft.trim(), phone: phoneDraft.trim() });
+            onUpdateProfile({
+              name: nameDraft.trim(),
+              phone: phoneDraft.trim(),
+              avatarUrl: avatarDraft,
+            });
             setEditOpen(false);
             onToast('Profile updated');
           }}
         >
+          {/* Profile Photo Picker */}
+          <div className="flex items-center gap-4 rounded-[18px] bg-[#FBFAF1] border border-[#EAE8DE] p-3.5">
+            <input
+              ref={editPhotoInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                void handlePhotoFile(file, false);
+              }}
+            />
+            <div className="relative w-16 h-16 shrink-0">
+              <div className="w-full h-full rounded-full border-2 border-white shadow-sm bg-[#EEF2E2] overflow-hidden">
+                <SafeImage
+                  src={draftAvatarSrc}
+                  alt="Profile photo preview"
+                  fallbackTitle={(nameDraft || state.profile.name).charAt(0)}
+                  className="w-full h-full object-cover object-top"
+                />
+              </div>
+            </div>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <p className="text-[13.5px] font-semibold text-[#1B1C17]">Profile photo</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={photoBusy}
+                  onClick={() => editPhotoInputRef.current?.click()}
+                  className="min-h-[34px] px-3 rounded-full bg-[#3B4D14] text-white text-[12px] font-semibold inline-flex items-center gap-1.5 hover:bg-[#2F3E0F] active:scale-[0.97] transition-all cursor-pointer disabled:opacity-50"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>{photoBusy ? 'Processing…' : 'Change photo'}</span>
+                </button>
+                {avatarDraft && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAvatarDraft(undefined);
+                      setPhotoError(null);
+                    }}
+                    className="min-h-[34px] px-3 rounded-full bg-white border border-[#EAE8DE] text-[#9C3B30] text-[12px] font-semibold inline-flex items-center gap-1 hover:bg-[#FDF1EF] transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Remove</span>
+                  </button>
+                )}
+              </div>
+              {photoError && (
+                <p className="text-[12px] text-[#BA1A1A] leading-snug" role="alert">
+                  {photoError}
+                </p>
+              )}
+            </div>
+          </div>
+
           <div>
             <label htmlFor="prof-name" className="block text-[13px] font-medium text-[#1B1C17] mb-1.5">
               Full name
@@ -338,7 +545,7 @@ export function ProfileView({
               className="w-full h-[46px] px-3.5 rounded-[12px] border border-[#EAE8DE] bg-[#FBFAF1] text-[15px] tabular-nums focus:outline-none focus:border-[#3B4D14]"
             />
           </div>
-          <Button type="submit" className="w-full">
+          <Button type="submit" className="w-full" disabled={photoBusy}>
             Save changes
           </Button>
         </form>

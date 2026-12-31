@@ -3,6 +3,7 @@ import { BookOpen, Info, Sparkles, X } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import type { JourneyMode, ScreenId } from '../app/types';
 import { getSectionInfo, type SectionInfoItem } from '../core/sectionInfo';
+import { useAnimatedMount, useBodyScrollLock } from './ui';
 
 interface SectionInfoContextValue {
   screen: ScreenId;
@@ -28,6 +29,8 @@ export function SectionInfoProvider({
 }) {
   const [open, setOpen] = useState(false);
   const info = getSectionInfo(screen, mode);
+  const { rendered, closing } = useAnimatedMount(open && Boolean(info), 210);
+  useBodyScrollLock(rendered);
 
   useEffect(() => {
     setOpen(false);
@@ -49,8 +52,8 @@ export function SectionInfoProvider({
   return (
     <SectionInfoContext.Provider value={{ screen, mode, info, openInfo }}>
       {children}
-      {open && info && (
-        <SectionInfoDialog info={info} onClose={() => setOpen(false)} />
+      {rendered && info && (
+        <SectionInfoDialog info={info} closing={closing} onClose={() => setOpen(false)} />
       )}
     </SectionInfoContext.Provider>
   );
@@ -91,24 +94,37 @@ export function SectionInfoButton({
  */
 function SectionInfoDialog({
   info,
+  closing,
   onClose,
 }: {
   info: SectionInfoItem;
+  closing: boolean;
   onClose: () => void;
 }) {
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center p-0 sm:p-4 overscroll-none"
       role="dialog"
       aria-modal="true"
       aria-labelledby="section-info-title"
     >
       <div
-        className="absolute inset-0 bg-[#1B1C17]/38 animate-fade-in"
+        className={`absolute inset-0 bg-[#1B1C17]/38 touch-none ${
+          closing ? 'animate-backdrop-out' : 'animate-backdrop-in'
+        }`}
         onClick={onClose}
       />
 
-      <div className="relative z-10 w-full max-w-[460px] bg-[#FBFAF1] border border-[#EAE8DE] rounded-t-[28px] sm:rounded-[28px] p-5 sm:p-6 shadow-[0_24px_60px_rgba(27,28,23,0.18)] max-h-[88dvh] overflow-y-auto animate-sheet-in">
+      <div
+        className={`relative z-10 w-full max-w-[468px] bg-gradient-to-b from-white via-white to-[#FBFAF1] border border-white/80 ring-1 ring-[#EAE8DE] rounded-t-[30px] sm:rounded-[30px] shadow-[0_28px_72px_-16px_rgba(27,28,23,0.3),0_8px_24px_-8px_rgba(59,77,20,0.12)] max-h-[88dvh] overflow-hidden flex flex-col ${
+          closing ? 'animate-dialog-out' : 'animate-dialog-in'
+        }`}
+      >
+        <div
+          aria-hidden="true"
+          className="h-[3px] w-full bg-gradient-to-r from-[#3B4D14] via-[#6A7E40] to-[#9BB05C]/30 shrink-0"
+        />
+        <div className="p-5 sm:p-6 overflow-y-auto overscroll-contain">
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
@@ -132,7 +148,7 @@ function SectionInfoDialog({
             type="button"
             onClick={onClose}
             aria-label="Close feature guide"
-            className="w-10 h-10 rounded-full bg-white border border-[#EAE8DE] flex items-center justify-center text-[#596246] hover:bg-[#EEF2E2] hover:text-[#1B1C17] transition-colors shrink-0 cursor-pointer"
+            className="w-10 h-10 rounded-full bg-white border border-[#EAE8DE] flex items-center justify-center text-[#596246] hover:bg-[#EEF2E2] hover:text-[#1B1C17] hover:rotate-90 active:scale-90 transition-all duration-250 shrink-0 cursor-pointer"
           >
             <X className="w-4 h-4" strokeWidth={2} />
           </button>
@@ -181,6 +197,7 @@ function SectionInfoDialog({
         >
           Got it
         </button>
+      </div>
       </div>
     </div>,
     document.body

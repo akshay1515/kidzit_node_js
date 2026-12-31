@@ -157,3 +157,206 @@ export function getDailyPhaseInsight(phase: CyclePhase): { title: string; body: 
       };
   }
 }
+
+export type CycleSegmentId =
+  | 'period'
+  | 'safe_follicular'
+  | 'fertile_pre'
+  | 'ovulation'
+  | 'fertile_post'
+  | 'safe_luteal';
+
+export interface CycleSegmentInfo {
+  id: CycleSegmentId;
+  phase: CyclePhase;
+  label: string;
+  legendLabel: string;
+  color: string;
+  startDay: number;
+  endDay: number;
+  daysCount: number;
+  startDateIso: string;
+  endDateIso: string;
+  dateRangeLabel: string;
+  nextStartDateIso: string;
+  nextEndDateIso: string;
+  nextDateRangeLabel: string;
+  isPast: boolean;
+  isCurrent: boolean;
+}
+
+export function formatDateRangeLabel(startIso: string, endIso: string): string {
+  if (startIso === endIso) return formatShortMonthDay(startIso);
+  return `${formatShortMonthDay(startIso)} – ${formatShortMonthDay(endIso)}`;
+}
+
+/**
+ * Splits a cycle of `cycleLength` days starting at `lastStartIso` into ordered
+ * calendar-aligned segments matching `getCyclePhase`.
+ */
+export function getCycleSegments(
+  lastStartIso: string,
+  cycleLength = 28,
+  todayIso = lastStartIso
+): CycleSegmentInfo[] {
+  const safeLen = Math.max(20, Math.min(45, Math.round(cycleLength)));
+  const ovulationDay = Math.max(10, safeLen - 14);
+
+  const raw: Array<{
+    id: CycleSegmentId;
+    phase: CyclePhase;
+    label: string;
+    legendLabel: string;
+    color: string;
+    startDay: number;
+    endDay: number;
+  }> = [
+    {
+      id: 'period',
+      phase: 'period',
+      label: 'Period Days',
+      legendLabel: 'Period',
+      color: '#D9786C',
+      startDay: 1,
+      endDay: 5,
+    },
+    {
+      id: 'safe_follicular',
+      phase: 'safe',
+      label: 'Safe · Follicular',
+      legendLabel: 'Safe',
+      color: '#E9C46A',
+      startDay: 6,
+      endDay: ovulationDay - 5,
+    },
+    {
+      id: 'fertile_pre',
+      phase: 'fertile',
+      label: 'Fertile Window',
+      legendLabel: 'Fertile',
+      color: '#6A7E40',
+      startDay: ovulationDay - 4,
+      endDay: ovulationDay - 1,
+    },
+    {
+      id: 'ovulation',
+      phase: 'ovulation',
+      label: 'Ovulation Day',
+      legendLabel: 'Ovulation',
+      color: '#3B4D14',
+      startDay: ovulationDay,
+      endDay: ovulationDay,
+    },
+    {
+      id: 'fertile_post',
+      phase: 'fertile',
+      label: 'Fertile Window',
+      legendLabel: 'Fertile',
+      color: '#6A7E40',
+      startDay: ovulationDay + 1,
+      endDay: ovulationDay + 1,
+    },
+    {
+      id: 'safe_luteal',
+      phase: 'safe',
+      label: 'Safe · Luteal Phase',
+      legendLabel: 'Safe',
+      color: '#E9C46A',
+      startDay: ovulationDay + 2,
+      endDay: safeLen,
+    },
+  ];
+
+  return raw
+    .filter((seg) => seg.endDay >= seg.startDay)
+    .map((seg) => {
+      const startDateIso = addDaysIso(lastStartIso, seg.startDay - 1);
+      const endDateIso = addDaysIso(lastStartIso, seg.endDay - 1);
+      const nextStartDateIso = addDaysIso(startDateIso, safeLen);
+      const nextEndDateIso = addDaysIso(endDateIso, safeLen);
+
+      return {
+        ...seg,
+        daysCount: seg.endDay - seg.startDay + 1,
+        startDateIso,
+        endDateIso,
+        dateRangeLabel: formatDateRangeLabel(startDateIso, endDateIso),
+        nextStartDateIso,
+        nextEndDateIso,
+        nextDateRangeLabel: formatDateRangeLabel(nextStartDateIso, nextEndDateIso),
+        isPast: endDateIso < todayIso,
+        isCurrent: startDateIso <= todayIso && todayIso <= endDateIso,
+      };
+    });
+}
+
+export interface CyclePhaseSelectionSummary {
+  title: string;
+  eyebrow: string;
+  primaryDateLabel: string;
+  secondaryDateLabel?: string;
+  nextCycleLabel?: string;
+  highlightIds: CycleSegmentId[];
+}
+
+export function buildSegmentSelectionSummary(seg: CycleSegmentInfo): CyclePhaseSelectionSummary {
+  const eyebrow =
+    seg.startDay === seg.endDay
+      ? `DAY ${seg.startDay}`
+      : `DAYS ${seg.startDay}–${seg.endDay}`;
+  return {
+    title: seg.label,
+    eyebrow,
+    primaryDateLabel: seg.dateRangeLabel,
+    nextCycleLabel: seg.isPast ? `Next cycle: ${seg.nextDateRangeLabel}` : undefined,
+    highlightIds: [seg.id],
+  };
+}
+
+export function buildPhaseLegendSummary(
+  segments: CycleSegmentInfo[],
+  phase: CyclePhase
+): CyclePhaseSelectionSummary | null {
+  const matches = segments.filter((s) => s.phase === phase);
+  if (matches.length === 0) return null;
+
+  if (phase === 'period' || phase === 'ovulation') {
+    return buildSegmentSelectionSummary(matches[0]);
+  }
+
+  if (phase === 'fertile') {
+    const ovulationSeg = segments.find((s) => s.phase === 'ovulation');
+    const allFertile = ovulationSeg
+      ? [...matches, ovulationSeg].sort((a, b) => a.startDay - b.startDay)
+      : matches;
+    const first = allFertile[0];
+    const last = allFertile[allFertile.length - 1];
+    const isPast = last.isPast;
+    return {
+      title: ovulationSeg
+        ? `Fertile Window · Peak ${ovulationSeg.dateRangeLabel}`
+        : 'Fertile Window',
+      eyebrow: `DAYS ${first.startDay}–${last.endDay}`,
+      primaryDateLabel: formatDateRangeLabel(first.startDateIso, last.endDateIso),
+      nextCycleLabel: isPast
+        ? `Next cycle: ${formatDateRangeLabel(first.nextStartDateIso, last.nextEndDateIso)}`
+        : undefined,
+      highlightIds: matches.map((s) => s.id),
+    };
+  }
+
+  // Safe phase may have two separate windows (follicular + luteal)
+  if (matches.length === 1) {
+    return buildSegmentSelectionSummary(matches[0]);
+  }
+  const [early, late] = matches;
+  return {
+    title: 'Safe Days (Follicular & Luteal)',
+    eyebrow: `DAYS ${early.startDay}–${early.endDay} & ${late.startDay}–${late.endDay}`,
+    primaryDateLabel: late.dateRangeLabel,
+    secondaryDateLabel: `Also ${early.dateRangeLabel}`,
+    nextCycleLabel: late.isPast ? `Next cycle: ${early.nextDateRangeLabel}` : undefined,
+    highlightIds: matches.map((s) => s.id),
+  };
+}
+

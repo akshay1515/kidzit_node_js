@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import type { AppState, FlowIntensity, ScreenId } from '../../app/types';
 import { AppAssets } from '../../core/assets';
+import { getProfileAvatarUrl } from '../../core/avatarUtils';
 import {
   calculatePregnancyFromLmp,
   clampPercentage,
@@ -72,7 +73,7 @@ export function HomeViews({
 
   if (state.profile.mode === 'cycle') {
     const cycleStatus = computeCycleStatus(state.periodLogs, TODAY_ISO, state.profile.cycleLength);
-    const { cycleDay, nextPeriodLabel, daysUntilNext, isLoggedToday, phase } = cycleStatus;
+    const { lastStartIso, cycleDay, nextPeriodLabel, daysUntilNext, isLoggedToday, phase } = cycleStatus;
     const phaseInsight = getDailyPhaseInsight(phase);
     const todayLog = state.periodLogs.find((l) => l.date === TODAY_ISO);
     const checkIns = [
@@ -106,7 +107,12 @@ export function HomeViews({
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <Card className="lg:col-span-7 flex flex-col items-center p-5 sm:p-7 rounded-[24px]">
-            <CycleRing cycleDay={cycleDay} cycleLength={state.profile.cycleLength} />
+            <CycleRing
+              cycleDay={cycleDay}
+              cycleLength={state.profile.cycleLength}
+              lastStartIso={lastStartIso}
+              todayIso={TODAY_ISO}
+            />
             <div className="w-full border-t border-[#EAE8DE] mt-5 pt-4 text-center">
               <p className="text-[13px] font-medium text-[#596246] tabular-nums">
                 {isLoggedToday && todayLog
@@ -168,6 +174,7 @@ export function HomeViews({
         <LogPeriodSheet
           open={periodSheetOpen}
           defaultDate={TODAY_ISO}
+          cycleLength={state.profile.cycleLength}
           periodLogs={state.periodLogs}
           onClose={() => setPeriodSheetOpen(false)}
           onSave={onLogPeriod}
@@ -510,7 +517,7 @@ export function HomeViews({
             className="avatar-hover w-11 h-11 rounded-full overflow-hidden border-2 border-white shadow-[0_2px_8px_rgba(27,28,23,0.08)] bg-[#EEF2E2] shrink-0 cursor-pointer"
           >
             <SafeImage
-              src={AppAssets.profileMom}
+              src={getProfileAvatarUrl(state.profile.avatarUrl, AppAssets.profileMom)}
               alt={firstName}
               fallbackTitle={firstName.charAt(0)}
               className="w-full h-full object-cover object-top"
